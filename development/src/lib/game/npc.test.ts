@@ -37,27 +37,18 @@ describe('lucky.decideBet', () => {
     }
   })
 
-  it('when opening (neutral), produces bet/check/fold over many trials', () => {
+  it('when opening (neutral), produces only bet/check over many trials', () => {
     const actions = new Set<string>()
     for (let i = 0; i < 500; i++) actions.add(lucky.decideBet(0, 5, 0, 0).action)
     expect(actions.has('bet')).toBe(true)
     expect(actions.has('check')).toBe(true)
-    expect(actions.has('fold')).toBe(true)
+    expect(actions.has('fold')).toBe(false)
   })
 
-  it('on winning streak, folds and checks more than bets (timid)', () => {
-    const TRIALS = 2000
-    let folds = 0, checks = 0, bets = 0
-    for (let i = 0; i < TRIALS; i++) {
-      const a = lucky.decideBet(0, 5, 2, 0).action
-      if (a === 'fold') folds++
-      else if (a === 'check') checks++
-      else bets++
-    }
-    // Winning streak: 35% fold, 45% check, 20% bet — passive actions dominate
-    expect(folds + checks).toBeGreaterThan(bets)
-    // Fold rate ~35% — clearly above neutral ~10%
-    expect(folds / TRIALS).toBeGreaterThan(0.20)
+  it('checks rather than folding when timid', () => {
+    const actions = Array.from({ length: 500 }, () => lucky.decideBet(0, 5, 2, 0).action)
+    expect(actions).not.toContain('fold')
+    expect(actions.filter(a => a === 'check').length).toBeGreaterThan(250)
   })
 
   it('on losing streak, bets aggressively (thinks win is due)', () => {
@@ -70,16 +61,8 @@ describe('lucky.decideBet', () => {
     expect(bets / TRIALS).toBeGreaterThan(0.65)
   })
 
-  it('folds more when on winning streak vs neutral', () => {
-    const TRIALS = 2000
-    let foldsNeutral = 0, foldsStreak = 0
-    for (let i = 0; i < TRIALS; i++) {
-      if (lucky.decideBet(0, 5, 0, 0).action === 'fold') foldsNeutral++
-      if (lucky.decideBet(0, 5, 2, 0).action === 'fold') foldsStreak++
-    }
-    expect(foldsStreak).toBeGreaterThan(foldsNeutral)
-    expect(foldsNeutral / TRIALS).toBeLessThan(0.20)
-    expect(foldsStreak / TRIALS).toBeGreaterThan(0.20)
+  it('never folds when opening after losses', () => {
+    for (let i = 0; i < 500; i++) expect(lucky.decideBet(0, 5, 0, 3).action).not.toBe('fold')
   })
 })
 

@@ -1,16 +1,16 @@
-import type { FrequencyData } from './frequencyData'
+import { classifiedHands, type FrequencyData } from './frequencyData'
 
 // Named keys for live-numeric assessment nodes. Every key that can appear
 // in a dialog node's correctAnswerKey or textTemplate must be listed here.
 // This is a closed enum — add new keys when new table assessments require them.
 export type LiveDataKey =
   // Counts
-  | 'totalHands'
+  | 'totalHands' | 'classifiedHands'
   | 'highCardCount' | 'onePairCount'     | 'twoPairCount'      | 'threeOfAKindCount'
   | 'straightCount' | 'flushCount'       | 'fullHouseCount'    | 'fourOfAKindCount'
   | 'straightFlushCount'
   | 'winCount'      | 'lossCount'        | 'tieCount'          | 'foldCount'
-  // Percentages (Math.round of count/total × 100)
+  // Percentages (Math.round of count / relevant sample size × 100)
   | 'highCardPercent' | 'onePairPercent'     | 'twoPairPercent'      | 'threeOfAKindPercent'
   | 'straightPercent' | 'flushPercent'       | 'fullHousePercent'    | 'fourOfAKindPercent'
   | 'straightFlushPercent'
@@ -23,8 +23,10 @@ export type DataContext = Record<LiveDataKey, number>
 // all percentages are 0 when no hands have been played.
 export function buildDataContext(freq: FrequencyData): DataContext {
   const total = Math.max(freq.total, 1)
-  const pct = (n: number) => Math.round(n / total * 100)
+  const classified = classifiedHands(freq)
+  const pct = (n: number, denominator = Math.max(classified, 1)) => Math.round(n / denominator * 100)
   return {
+    classifiedHands:      classified,
     totalHands:           freq.total,
     highCardCount:        freq.highCard,
     onePairCount:         freq.onePair,
@@ -48,9 +50,9 @@ export function buildDataContext(freq: FrequencyData): DataContext {
     fullHousePercent:     pct(freq.fullHouse),
     fourOfAKindPercent:   pct(freq.fourOfAKind),
     straightFlushPercent: pct(freq.straightFlush),
-    winPercent:           pct(freq.wins),
-    lossPercent:          pct(freq.losses),
-    tiePercent:           pct(freq.ties),
+    winPercent:           pct(freq.wins, total),
+    lossPercent:          pct(freq.losses, total),
+    tiePercent:           pct(freq.ties, total),
   }
 }
 

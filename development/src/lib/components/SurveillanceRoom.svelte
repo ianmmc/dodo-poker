@@ -160,7 +160,7 @@
 
         <!-- Chief Dodo portrait -->
         <div class="cd-portrait" class:cd-visible={status === 'running' || status === 'complete'}>
-          <img src="/chief-dodo.png" alt="Chief Dodo" />
+          <img src="/chief-dodo.webp" alt="Chief Dodo" />
         </div>
 
         <!-- Hand counter -->
@@ -212,7 +212,7 @@
         {#if cdComment}
           <div class="cd-commentary">
             <div class="cd-comment-portrait">
-              <img src="/chief-dodo.png" alt="Chief Dodo" />
+              <img src="/chief-dodo.webp" alt="Chief Dodo" />
             </div>
             <div class="cd-comment-bubble">
               <span class="cd-comment-speaker">Chief Dodo</span>
@@ -558,5 +558,10 @@
     color: #4a6a4a;
     font-style: italic;
     font-size: 0.92rem;
+  }
+  @media (max-width: 720px) {
+    .surv-header, .sim-controls { flex-wrap: wrap; gap: 10px; padding: 12px; }
+    .surv-body { padding: 16px; }
+    .chart-svg { min-width: 0; }
   }
 </style>

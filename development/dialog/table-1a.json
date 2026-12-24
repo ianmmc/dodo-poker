@@ -29,7 +29,7 @@
     {
       "id": "t1a-approach-ref",
       "speaker": "chief-dodo",
-      "text": "Here — take this. Hand rankings. Weakest hand at the top, strongest at the bottom. When you're picking your discards, this can help you figure out what hands you want to work towards.",
+      "text": "The Ref Card tab shows the hand rankings. Weakest hand at the top, strongest at the bottom. When you're picking your discards, this can help you figure out what hands you want to work towards.",
       "responseType": "none",
       "followUp": { "default": "t1a-approach-003", "openReferenceCard": true }
     },
@@ -50,7 +50,7 @@
     {
       "id": "t1a-house-rule",
       "speaker": "chief-dodo",
-      "text": "Here in the front room, guests of the club always bet first.",
+      "text": "Here in the front room, guests of the club always act first.",
       "responseType": "none",
       "followUp": { "returnToGame": true }
     },
@@ -169,7 +169,7 @@
       "pool": "t1a-post-loss",
       "weight": 1,
       "speaker": "chief-dodo",
-      "text": "Think about what Hank did differently that hand.",
+      "text": "Did Hank change his play, or did the cards change?",
       "responseType": "none",
       "followUp": { "returnToGame": true }
     },
@@ -244,7 +244,7 @@
     {
       "id": "t1a-pattern-002",
       "speaker": "chief-dodo",
-      "text": "He bets every hand. Calls everything. Doesn't matter what's in his cards — he's in, every time.",
+      "text": "Check, and Hank bets if you both have seeds left. Bet, and he calls. His cards don’t change that pattern.",
       "responseType": "none",
       "followUp": { "default": "t1a-pattern-003" }
     },
@@ -259,14 +259,14 @@
     {
       "id": "t1a-assess-hank-001",
       "speaker": "chief-dodo",
-      "text": "What have you noticed about how Hank plays?",
+      "text": "What’s Hank’s pattern when both players have seeds to bet?",
       "responseType": "checklist",
       "options": [
-        { "id": "opt-a", "text": "He bets on every single hand.",              "correct": true  },
+        { "id": "opt-a", "text": "He bets when I check.",              "correct": true  },
         { "id": "opt-b", "text": "He raises when he has strong cards.",         "correct": false },
         { "id": "opt-c", "text": "He never folds, no matter what.",             "correct": true  },
         { "id": "opt-d", "text": "He folds when his cards are weak.",           "correct": false },
-        { "id": "opt-e", "text": "He always bets the same way regardless of his cards.", "correct": true  }
+        { "id": "opt-e", "text": "He calls my bet whether his cards are strong or weak.", "correct": true  }
       ],
       "feedback": {
         "correct":      "t1a-assess-hank-correct",
@@ -280,7 +280,7 @@
     {
       "id": "t1a-assess-hank-correct",
       "speaker": "chief-dodo",
-      "text": "That's exactly it. Bets every hand, never folds, same no matter what's in his cards. Once you know that, you know everything you need to play against him.",
+      "text": "Exactly. He bets after a check and calls your bet. His cards don’t enter into it.",
       "responseType": "none",
       "followUp": { "default": "t1a-assess-hank-numeric" }
     },
@@ -301,23 +301,63 @@
     {
       "id": "t1a-assess-hank-reveal",
       "speaker": "chief-dodo",
-      "text": "Here's what I see: he bets every hand, never folds, and his cards don't change how he plays. Every time. That's the whole picture.",
+      "text": "Watch his next move. If you check, he bets. If you bet, he calls. He never folds.",
       "responseType": "none",
       "followUp": { "default": "t1a-assess-hank-numeric" }
     },
 
     {
+      "id": "t1a-likelihood-intro",
+      "speaker": "chief-dodo",
+      "text": "One card, 52 choices. No jokers, so a joker is impossible. A heart is possible but unlikely. Red and black are equally likely. A non-heart is likely. A card with a suit? Certain.",
+      "responseType": "none",
+      "followUp": { "default": "t1a-likelihood" }
+    },
+    {
+      "id": "t1a-likelihood",
+      "speaker": "chief-dodo",
+      "text": "Draw one card from a standard deck without jokers. Which labels fit?",
+      "responseType": "checklist",
+      "options": [
+        { "id": "two", "text": "Both a club and a diamond: impossible.", "correct": true },
+        { "id": "ace", "text": "An ace: possible, but not certain.", "correct": true },
+        { "id": "red", "text": "A red card: certain.", "correct": false },
+        { "id": "color", "text": "Either red or black: certain.", "correct": true }
+      ],
+      "feedback": {
+        "correct": "t1a-likelihood-explain",
+        "attempt1Wrong": "t1a-likelihood-hint",
+        "attempt2Wrong": "t1a-likelihood-hint",
+        "attempt3Wrong": "t1a-likelihood-explain"
+      },
+      "followUp": { "returnToGame": true }
+    },
+    {
+      "id": "t1a-likelihood-hint",
+      "speaker": "chief-dodo",
+      "text": "For each label, ask: does it fit no cards, some cards, or every card?",
+      "responseType": "none",
+      "followUp": { "returnToGame": true }
+    },
+    {
+      "id": "t1a-likelihood-explain",
+      "speaker": "chief-dodo",
+      "text": "No card has two suits. Four cards are aces. Only half are red, but all 52 are red or black.",
+      "responseType": "none",
+      "followUp": { "returnToGame": true }
+    },
+    {
       "id": "t1a-fallacy-001",
       "trigger": { "minHandsPlayed": 8, "once": true },
-      "speaker": "chief-dodo",
-      "text": "Now — one more thing Hank shows you. He keeps losing, but he always thinks he's about to turn it around.",
+      "speaker": "hank",
+      "text": "If I lost three hands in a row, I’d be due for a win. Right?",
       "responseType": "none",
       "followUp": { "default": "t1a-fallacy-002" }
     },
     {
       "id": "t1a-fallacy-002",
       "speaker": "chief-dodo",
-      "text": "Some players think: 'Three bad hands in a row — I must be due for a good one.' Feels true. But the deck doesn't know what just happened.",
+      "text": "That’s the gambler’s fallacy, Hank. A losing streak doesn’t make the next deal any better.",
       "responseType": "none",
       "followUp": { "default": "t1a-fallacy-003" }
     },
@@ -454,7 +494,7 @@
     {
       "id": "t1a-gate-passed-003",
       "speaker": "chief-dodo",
-      "text": "There's another table in The Front Room. Lucky's there — a Rock Pigeon who thinks he's always due for a comeback. You're ready for him.",
+      "text": "Lucky’s at the next table. She’s a Rock Pigeon who thinks she’s always due for a comeback. You’re ready for her.",
       "responseType": "none",
       "followUp": { "advanceTable": true }
     },
@@ -512,7 +552,7 @@
     {
       "id": "t1a-assess-hank-numeric",
       "speaker": "chief-dodo",
-      "text": "Hank has bet on every single hand you've seen. If he plays 5 more hands while you're at this table — how many times do you expect him to bet?",
+      "text": "Suppose you check to Hank five times, with plenty of seeds on both sides. How many times will he bet in response?",
       "responseType": "numeric",
       "correctAnswer": 5,
       "tolerance": 0,
@@ -527,30 +567,30 @@
     {
       "id": "t1a-assess-hank-numeric-correct",
       "speaker": "chief-dodo",
-      "text": "Exactly. Five bets in five hands. While probability allows all sorts of possibilities, there's also psychology. When you know someone's pattern that well, you don't predict what they'll do. You know.",
+      "text": "Five. That’s Hank’s rule, not a rule of probability. Now let’s talk about the cards.",
       "responseType": "none",
-      "followUp": { "returnToGame": true }
+      "followUp": { "default": "t1a-likelihood-intro" }
     },
     {
       "id": "t1a-assess-hank-numeric-high",
       "speaker": "chief-dodo",
-      "text": "He can't bet more than once per hand. Five hands — five is the ceiling.",
+      "text": "Count just his first response to each of your five checks.",
       "responseType": "none",
       "followUp": { "returnToGame": true }
     },
     {
       "id": "t1a-assess-hank-numeric-low",
       "speaker": "chief-dodo",
-      "text": "Has Hank skipped a single hand yet? Think about what you've actually seen.",
+      "text": "Hank bets each time you check. Count the checks again.",
       "responseType": "none",
       "followUp": { "returnToGame": true }
     },
     {
       "id": "t1a-assess-hank-numeric-reveal",
       "speaker": "chief-dodo",
-      "text": "Five. He bets every hand — no exceptions. Once you see that pattern clearly, you can plan around it.",
+      "text": "Five. Each of those checks gets one bet from Hank. Cards are a different story.",
       "responseType": "none",
-      "followUp": { "returnToGame": true }
+      "followUp": { "default": "t1a-likelihood-intro" }
     },
 
     {

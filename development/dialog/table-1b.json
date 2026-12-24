@@ -43,7 +43,7 @@
     {
       "id": "t1b-house-rule",
       "speaker": "chief-dodo",
-      "text": "Lucky says that every week. Watch that frequency table.",
+      "text": "I hear that every week. Watch that frequency table.",
       "responseType": "none",
       "followUp": { "default": "t1b-approach-004" }
     },
@@ -152,7 +152,7 @@
       "pool": "t1b-post-loss",
       "weight": 2,
       "speaker": "chief-dodo",
-      "text": "Lucky had it. Keep going.",
+      "text": "Your opponent had it. Keep going.",
       "responseType": "none",
       "followUp": { "returnToGame": true }
     },
@@ -239,14 +239,14 @@
     {
       "id": "t1b-lucky-due",
       "speaker": "lucky",
-      "text": "Man. Look at these cards — {{luckyLastHand}} again. I've been getting garbage for three hands straight. The deck has to give me something good soon. Law of averages.",
+      "text": "Three losses in a row! The deck owes me a win now.",
       "responseType": "none",
       "followUp": { "default": "t1b-lucky-due-response-001" }
     },
     {
       "id": "t1b-lucky-due-response-001",
       "speaker": "chief-dodo",
-      "text": "Lucky thinks bad cards mean good cards are coming.",
+      "text": "Does losing three hands change the next deal?",
       "responseType": "none",
       "followUp": { "default": "t1b-lucky-due-response-002" }
     },
@@ -261,7 +261,7 @@
     {
       "id": "t1b-surv-intro-001",
       "speaker": "chief-dodo",
-      "text": "Hold up. You've been tracking a while. See how some of those frequencies are starting to settle?",
+      "text": "You’ve got a small sample now. Want to see what happens over thousands of draws?",
       "responseType": "none",
       "followUp": { "default": "t1b-surv-intro-002" }
     },
@@ -344,20 +344,20 @@
     {
       "id": "t1b-assess-conceptual-intro",
       "speaker": "chief-dodo",
-      "text": "Now — Lucky. She keeps getting low-ranking cards and says the deck owes her a good hand. Your frequency table says otherwise. What specifically?",
+      "text": "Imagine Lucky’s had four bad hands. She says she’s due. Let’s separate what you counted from how the cards are dealt.",
       "responseType": "none",
       "followUp": { "default": "t1b-assess-conceptual" }
     },
     {
       "id": "t1b-assess-conceptual",
       "speaker": "chief-dodo",
-      "text": "Lucky says 'Four bad hands in a row — the deck has to deal me something good soon.' What does your frequency table show that contradicts her? Check all that apply.",
+      "text": "Lucky expects better cards after four bad hands. What can you say about the table and the next deal?",
       "responseType": "checklist",
       "options": [
-        { "id": "con-a", "text": "The hand type frequencies are consistent — getting One Pair often doesn't make a better hand more likely next deal.", "correct": true  },
+        { "id": "con-a", "text": "The table counts each hand type, but doesn’t show the order of hands.", "correct": true  },
         { "id": "con-b", "text": "Since Lucky has been getting bad cards recently, the deck is going to compensate with better ones soon.",             "correct": false },
         { "id": "con-c", "text": "Each hand is a fresh deal. The deck doesn't have a debt column.",                                                    "correct": true  },
-        { "id": "con-d", "text": "The frequency table shows steady hand type rates — no spike toward better hands after a run of bad ones.",           "correct": true  }
+        { "id": "con-d", "text": "A fair reshuffle gives Lucky the same chance of a pair as before.",           "correct": true  }
       ],
       "feedback": {
         "correct":       "t1b-assess-conceptual-correct",
@@ -370,28 +370,28 @@
     {
       "id": "t1b-assess-conceptual-correct",
       "speaker": "chief-dodo",
-      "text": "Right. Hand type frequencies are steady — no catch-up. Every deal is independent. Lucky's wrong — and your table proves it.",
+      "text": "Right. The table gives totals. It’s the fresh shuffle, not those totals, that keeps past deals from changing the next one.",
       "responseType": "none",
       "followUp": { "default": "t1b-assess-transfer-intro" }
     },
     {
       "id": "t1b-assess-conceptual-hint1",
       "speaker": "chief-dodo",
-      "text": "One of those is exactly what Lucky believes. Which ones does the frequency table actually back up?",
+      "text": "Which claims come from counting hands? Which come from shuffling the full deck?",
       "responseType": "none",
       "followUp": { "returnToGame": true }
     },
     {
       "id": "t1b-assess-conceptual-hint2",
       "speaker": "chief-dodo",
-      "text": "Almost. {{needToCheck}} more to check, {{needToUncheck}} to uncheck. Focus on what the data in the table actually shows.",
+      "text": "{{needToCheck}} more to check, {{needToUncheck}} to uncheck. Can you reconstruct a streak from totals alone?",
       "responseType": "none",
       "followUp": { "returnToGame": true }
     },
     {
       "id": "t1b-assess-conceptual-reveal",
       "speaker": "chief-dodo",
-      "text": "The frequency table shows steady hand type rates — no sign that bad cards predict better cards coming. Each deal is independent. The deck doesn't track debts.",
+      "text": "The table doesn’t show the order of hands. The deck is shuffled afresh, so earlier deals don’t change Lucky’s chances.",
       "responseType": "none",
       "followUp": { "default": "t1b-assess-transfer-intro" }
     },
@@ -462,20 +462,20 @@
     {
       "id": "t1b-hank-retro-002",
       "speaker": "chief-dodo",
-      "text": "Hank bet every hand — High Card, One Pair, didn't matter. You've got a frequency table now. It shows you something Hank can't see.",
+      "text": "Remember Hank? He bet after a check and called your bets, whatever his cards.",
       "responseType": "none",
       "followUp": { "default": "t1b-hank-retro" }
     },
     {
       "id": "t1b-hank-retro",
       "speaker": "chief-dodo",
-      "text": "What does your hand type distribution tell you about why Hank's strategy costs him? Check everything the table actually supports.",
+      "text": "Which statements about Hank and your hand counts can you support?",
       "responseType": "checklist",
       "options": [
-        { "id": "ret-a", "text": "One Pair and High Card make up most hands. Hank bets those the same as a Full House.",  "correct": true  },
-        { "id": "ret-b", "text": "High-ranking hands are rare. A strategy that ignores hand quality will lose most of the time.", "correct": true  },
+        { "id": "ret-a", "text": "Hank followed the same betting rule with weak and strong hands.",  "correct": true  },
+        { "id": "ret-b", "text": "My hand counts alone can’t tell me how often Hank won.", "correct": true  },
         { "id": "ret-c", "text": "The deck will eventually give Hank enough strong hands to offset his losses.",             "correct": false },
-        { "id": "ret-d", "text": "Since Hank always bets, he wins whenever he has the better hand — and that's often enough.", "correct": false }
+        { "id": "ret-d", "text": "My table shows exactly when Hank decided to bet.", "correct": false }
       ],
       "feedback": {
         "correct":       "t1b-hank-retro-correct",
@@ -488,7 +488,7 @@
     {
       "id": "t1b-hank-retro-correct",
       "speaker": "chief-dodo",
-      "text": "Right. Most hands are weak — and Hank plays them all the same way. Your frequency table just explained a whole table of losses.",
+      "text": "Yes. You saw Hank’s pattern at the first table. This table counts your hands, not Hank’s decisions.",
       "responseType": "none",
       "followUp": { "returnToGame": true }
     },
@@ -502,14 +502,14 @@
     {
       "id": "t1b-hank-retro-hint2",
       "speaker": "chief-dodo",
-      "text": "Almost. {{needToCheck}} more to check, {{needToUncheck}} to uncheck. Look at which hand types appear most often — and ask what always-betting means when most hands are weak.",
+      "text": "{{needToCheck}} more to check, {{needToUncheck}} to uncheck. Whose hands did you count?",
       "responseType": "none",
       "followUp": { "returnToGame": true }
     },
     {
       "id": "t1b-hank-retro-reveal",
       "speaker": "chief-dodo",
-      "text": "One Pair and High Card dominate the distribution. Hank bets all of them at the same level. That's why he loses — not luck, just math. And no, the deck doesn't owe him better cards to compensate.",
+      "text": "Hank’s decisions didn’t depend on his cards. Your table records your own hands, not his bets or his win rate.",
       "responseType": "none",
       "followUp": { "returnToGame": true }
     },
@@ -524,7 +524,7 @@
     {
       "id": "t1b-gate-passed-002",
       "speaker": "chief-dodo",
-      "text": "Lucky still thinks the deck owes her better cards. You know why it doesn't — and you've got the table to prove it.",
+      "text": "Lucky can count her losses. She can’t turn those losses into better cards on the next deal.",
       "responseType": "none",
       "followUp": { "default": "t1b-gate-passed-003" }
     },

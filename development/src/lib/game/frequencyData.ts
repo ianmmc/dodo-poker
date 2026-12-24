@@ -58,3 +58,8 @@ export function freqPct(count: number, total: number): string {
   if (total === 0) return '—'
   return (count / total * 100).toFixed(1) + '%'
 }
+
+export function classifiedHands(data: FrequencyData): number {
+  return data.highCard + data.onePair + data.twoPair + data.threeOfAKind +
+    data.straight + data.flush + data.fullHouse + data.fourOfAKind + data.straightFlush
+}

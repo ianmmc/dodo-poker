@@ -107,13 +107,13 @@ The Nest is organized into four rooms, each deeper into the club:
 
 | NPC | Bird | Reasoning Pattern | Flaw / Lesson |
 | --- | --- | --- | --- |
-| Hank | California Condor | Always bets, never folds | Plays entirely without reference to probability — shows what action-driven play with zero mathematical reasoning looks like |
+| Hank | California Condor | Bets after a check, calls a bet, never folds | Plays entirely without reference to probability — shows what action-driven play with zero mathematical reasoning looks like |
 
 **CCSS**: 7.SP.C.5 — *introduced* (probability as a number between 0 and 1; the student encounters the concept before the formal number is assigned)
 
 **Competency Gate** *(implemented)*
 
-- *Procedural*: Given a described scenario (a draw from a standard deck), correctly classify the event as impossible, possible, or certain *(scaffolded via the Hank pattern checklist — hand 3)*
+- *Procedural*: Given a described scenario (a draw from a standard deck), correctly classify the event as impossible, possible, or certain *(likelihood checklist following the Hank prediction — hand 3)*
 - *Conceptual*: Explain why getting five poor hands in a row does not make a good hand more likely next time *(gambler's fallacy checklist — hand 8; 3-attempt ladder with directional and quantitative hints)*
 - *Transfer*: Apply the same reasoning to a non-card scenario (drawing from a bag of colored seeds with replacement) *(transfer checklist — fires immediately after conceptual, same coaching session)*
 
@@ -143,14 +143,14 @@ Completing both the conceptual and transfer checklists (correctly or after three
 
 | NPC | Bird | Reasoning Pattern | Flaw / Lesson |
 | --- | --- | --- | --- |
-| Lucky | Rock Pigeon | Gambler's fallacy | After several losses: "I'm due, man. Five bad hands in a row — the cards owe me." Chief Dodo points at the frequency table: does the deck know? Lucky's betting behavior reflects her fallacy: she folds more often when she's been *winning* (thinking she's due to lose) — a personality-driven behavior students can observe and exploit. |
+| Lucky | Rock Pigeon | Gambler's fallacy | After several losses: "I'm due, man. Five bad hands in a row — the cards owe me." Chief Dodo points at the frequency table: does the deck know? Lucky's betting behavior reflects her fallacy: she checks more often when she's been *winning* (thinking she's due to lose) — a personality-driven behavior students can observe and exploit. |
 
 **CCSS**: 7.SP.C.6 (approximate probability through repeated experiments; observe long-run relative frequency — **focus**); 7.SP.C.7b (non-uniform probability model from observed frequencies); 7.SP.C.8c (simulation — Surveillance Room)
 
 **Competency Gate** *(implemented)*
 
 - *Procedural*: Given 50 observed deals, compute the relative frequency of a specified hand type as a percentage *(numeric input — hand 18+, after Surveillance Room visit; fraction/decimal form is a future enhancement)*
-- *Conceptual*: Use the frequency table to explain specifically why Lucky's reasoning is incorrect — point to the data *(checklist — fires immediately after procedural)*
+- *Conceptual*: Distinguish what aggregate counts show from what an independent shuffle guarantees *(checklist — fires immediately after procedural)*
 - *Transfer*: Given a Surveillance Room chart showing 10,000 single-card draws (with replacement) tracking suit color — red vs. black — explain what the running-frequency graph shows, what it means for any single draw, and what it says about what will happen over the next 10,000 draws *(checklist — fires immediately after conceptual)*
 
 ---
@@ -184,7 +184,7 @@ Completing both the conceptual and transfer checklists (correctly or after three
 - Distinguish theoretical probability from the experimental probability observed at Table 1B
 - Understand when the classical model applies: equally likely outcomes only
 
-**Chief Dodo's Focus**: Connecting back to the frequency table from 1B. The fraction they are computing now is the value their observed frequencies were converging toward. "Remember when Lucky said he was due? Here's what the deck actually says. Here's the number."
+**Chief Dodo's Focus**: Connecting back to the frequency table from 1B. The fraction they are computing now is the value their observed frequencies were converging toward. "Remember when Lucky said she was due? Here's what the deck actually says. Here's the number."
 
 **Planned scripted hand — tied showdown**: A scripted deal guarantees the student encounters two hands that tie at showdown (identical rank, different suits). If the student has not yet seen a natural tie, this is their first encounter with CD's full teaching sequence; if they have seen one before, CD leads directly to the calculation: "Two players can tie in exactly this many ways. How many five-card hands are there total? That's the fraction." This scripted hand is the planned delivery point for P = favorable outcomes / total outcomes applied to a concrete, uncommon event the student has already observed. *(Implementation: `dealScriptedHand` infrastructure is in place; scripted deal and dialog nodes are the remaining work.)*
 

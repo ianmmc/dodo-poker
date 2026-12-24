@@ -7,11 +7,12 @@
   import DevPanel from './lib/components/DevPanel.svelte'
   import {
     createGame, startHand, startScriptedHand,
-    playerCheck, playerCheckNpcCheck, playerBet, playerCall, playerFold, playerDraw, npcFold,
-    npcOpensBet, npcOpensCheck,
+    playerCheck, playerCheckNpcCheck, playerBet, playerCall, playerFold, playerDraw,
+    npcOpensBet,
   } from './lib/game/fiveCardDraw'
-  import type { GameState } from './lib/game/fiveCardDraw'
-  import { save, load, clear } from './lib/game/storage'
+  import type { Card } from './lib/game/card'
+  import type { GameState, HandResult } from './lib/game/fiveCardDraw'
+  import { save, load, clear, resumeTable, restoreHand } from './lib/game/storage'
   import {
     evaluateChecklist, evaluateNumeric,
     recordAssessment,
@@ -51,14 +52,13 @@
     getVivianHotNodes, getTable2aAssessment,
     TABLE_2A_GATE_THRESHOLD,
     // Shared
-    restoreFiredOnce, getFiredOnce, getNode, getChain,
+    restoreFiredOnce, getFiredOnce, getNode, getChain, resumeChain,
     markFiredOnce, unmarkFiredOnce, clearFiredOnce,
   } from './lib/dialog/engine'
   import type { DialogNode } from './lib/dialog/engine'
   import type { DrawDecision } from './lib/game/npc'
 
-  // Dev mode: enabled locally or via ?devmode=1
-  const DEV_MODE = import.meta.env.DEV || new URLSearchParams(window.location.search).get('devmode') === '1'
+  const DEV_MODE = import.meta.env.DEV
 
   // ── Types ────────────────────────────────────────────────────────────────
 
@@ -98,7 +98,18 @@
   let game: GameState = createGame(100, 5, 5)
   let discardSet = new Set<number>()
   let refCardOpen = false
-  let freqTableOpen = true
+  const compact = window.matchMedia('(max-width: 1024px)')
+  let freqTableOpen = !compact.matches
+
+  function togglePanel(panel: 'reference' | 'frequency'): void {
+    if (panel === 'frequency') {
+      freqTableOpen = !freqTableOpen
+      if (compact.matches) refCardOpen = false
+    } else {
+      refCardOpen = !refCardOpen
+      if (compact.matches) freqTableOpen = false
+    }
+  }
   let assessmentState: AssessmentState | null = null
   let gatePassedAt1A = false
   let gatePassedAt1B = false
@@ -203,13 +214,16 @@
   $: numericIsPercent = assessmentState?.node.numericFormat === 'percent-integer' ||
                         assessmentState?.node.numericFormat === 'percent-decimal'
 
-  $: if (currentLine?.openReferenceCard) refCardOpen = true
+  $: if (currentLine?.openReferenceCard && !compact.matches) refCardOpen = true
 
   // ── Lifecycle ────────────────────────────────────────────────────────────
 
   onMount(() => {
     const saved = load()
     if (saved) savedSession = true
+    const resize = () => { if (compact.matches) freqTableOpen = refCardOpen = false }
+    compact.addEventListener('change', resize)
+    return () => compact.removeEventListener('change', resize)
   })
 
   function handleKeydown(e: KeyboardEvent) {
@@ -284,6 +298,10 @@
   function resolveLiveNode(node: DialogNode): DialogNode {
     if (node.responseType !== 'live-numeric') return node
     const ctx = buildDataContext(frequencyData)
+    if (!ctx.classifiedHands) {
+      return { ...node, responseType: 'numeric', correctAnswer: 40,
+        text: 'No classified hands yet. Try this example: 4 High Cards out of 10 classified hands. What percentage is that?' }
+    }
     return {
       ...node,
       responseType: 'numeric',
@@ -308,6 +326,7 @@
       if (screen === 'table')   gatePassedAt1A = true
       if (screen === 'table1b') gatePassedAt1B = true
       if (screen === 'table2a') gatePassedAt2A = true
+      doSave()
     }
     if (current?.openSurveillanceRoom) {
       screen = 'surveillance'
@@ -350,8 +369,8 @@
       assessmentState = null
       const pending = pendingPostAssessment
       pendingPostAssessment = []
-    pendingNpcDrawAnim = false
-    skipNpcAnim()
+      pendingNpcDrawAnim = false
+      skipNpcAnim()
       if (result.feedbackNodeId) {
         enqueue(getChain(result.feedbackNodeId), result.templateVars)
       }
@@ -385,8 +404,8 @@
       assessmentState = null
       const pending = pendingPostAssessment
       pendingPostAssessment = []
-    pendingNpcDrawAnim = false
-    skipNpcAnim()
+      pendingNpcDrawAnim = false
+      skipNpcAnim()
       if (result.feedbackNodeId) {
         enqueue(getChain(result.feedbackNodeId), result.templateVars)
       }
@@ -416,15 +435,9 @@
     const saved = load()
     if (!saved) { freshStart(); return }
     avatar = saved.avatar
-    restoreFiredOnce(saved.firedOnce ?? [])
-    // If an assessment sequence was entered but not completed before saving
-    // (e.g. quit while a checklist was showing), unmark it so it re-fires.
-    const answered = new Set((saved.assessmentLog ?? []).map((r: { nodeId: string }) => r.nodeId))
-    if (!answered.has('t1a-assess-hank-numeric')) unmarkFiredOnce('t1a-pattern-001')
-    if (!answered.has('t1a-assess-gamblers-001')) unmarkFiredOnce('t1a-fallacy-001')
-    if (!answered.has('t1b-hank-retro'))           unmarkFiredOnce('t1b-hank-retro-001')
-    if (!answered.has('t1b-assess-proc'))          unmarkFiredOnce('t1b-assess-intro')
-    if (!answered.has('t2a-assess-proc'))          unmarkFiredOnce('t2a-assess-intro')
+    const fired = saved.firedOnce ?? []
+    restoreFiredOnce(fired)
+    const answered = new Set((saved.assessmentLog ?? []).map(r => r.nodeId))
     restoreAssessmentLog(saved.assessmentLog ?? [])
     restoreFiredRules(saved.firedRules ?? [])
     observationLog = saved.observationLog ?? []
@@ -433,40 +446,46 @@
     handsAt2A = saved.handsAt2A ?? 0
     surveillanceRoomVisited = saved.surveillanceRoomVisited ?? false
     usedBackupIds = saved.usedBackupIds ?? []
-    gatePassedAt1A = (saved.assessmentLog ?? []).some(r => r.nodeId === 't1a-assess-transfer-001')
-    gatePassedAt1B = (saved.assessmentLog ?? []).some(r => r.nodeId === 't1b-assess-transfer')
-    gatePassedAt2A = saved.gatePassedAt2A ?? false
-    game = {
+    gatePassedAt1A = answered.has('t1a-assess-transfer-001')
+    gatePassedAt1B = answered.has('t1b-assess-transfer')
+    gatePassedAt2A = !!saved.gatePassedAt2A || answered.has('t2a-assess-transfer')
+    const target = resumeTable(saved.currentNpcName, handsAt2A, gatePassedAt1A, gatePassedAt1B, saved.table)
+    game = saved.hand ?? {
       ...createGame(saved.playerSeeds, saved.betAmount, saved.ante),
-      playerSeeds: saved.playerSeeds,
-      npcSeeds:   saved.npcSeeds,
-      handNumber:  saved.handNumber,
-      handsPlayed: saved.handsPlayed,
+      npcSeeds: saved.npcSeeds, handNumber: saved.handNumber, handsPlayed: saved.handsPlayed,
     }
-    if (gatePassedAt1B) {
-      screen = 'table2a'
-      npcDrawDecider = vivian.decideDraw.bind(vivian)
-      currentNpcName = 'Vivian'
-      currentNpcSpeakerId = 'vivian'
+    if (target === 'enter2a') return moveToTable2A()
+    if (target === 'enter1b') return moveToTable1B()
+    screen = target
+    const at2A = target === 'table2a'
+    const at1B = target === 'table1b'
+    const npc = at2A ? vivian : at1B ? lucky : hank
+    npcDrawDecider = npc.decideDraw.bind(npc)
+    currentNpcName = at2A ? 'Vivian' : saved.currentNpcName ?? (at1B ? 'Lucky' : 'Hank')
+    currentNpcSpeakerId = at2A ? 'vivian' : at1B ? 'lucky' : 'hank'
+    if (at2A) {
       game = { ...game, noDraw: true, ante: 10 }
-      game = startHand(game)
-      enqueue([getTable2aPreHandNode()])
-    } else if (gatePassedAt1A) {
-      screen = 'table1b'
-      npcDrawDecider = lucky.decideDraw.bind(lucky)
-      if (handsAt1B === 0) game = { ...game, npcSeeds: 200 }
-      currentNpcName = saved.currentNpcName ?? 'Lucky'
-      currentNpcSpeakerId = 'lucky'
-      game = startHand(game)
-      enqueue([getTable1bPreHandNode()])
-    } else {
-      currentNpcName = saved.currentNpcName ?? 'Hank'
-      currentNpcSpeakerId = 'hank'
-      screen = 'table'
-      npcDrawDecider = hank.decideDraw.bind(hank)
-      game = startHand(game)
-      enqueue(getPreHandNode(game.handNumber))
+      if (!saved.hand && handsAt2A === 0 && frequencyData.total > 1) {
+        frequencyData = createFrequencyData()
+        observationLog = []
+      }
     }
+    game = restoreHand(game, saved.hand, handsAt2A)
+    const roots = at2A ? ['t2a-assess-intro'] : at1B
+      ? ['t1b-hank-retro-001', 't1b-assess-intro']
+      : ['t1a-pattern-001', 't1a-fallacy-001']
+    if (at1B && !surveillanceRoomVisited && fired.includes('t1b-surv-intro-001')) {
+      enqueue(getChain('t1b-surv-intro-001'))
+    }
+    for (const root of roots) {
+      // Legacy saves may already be past the newly introduced likelihood item.
+      if (root === 't1a-pattern-001' && fired.includes('t1a-fallacy-001')) continue
+      if (fired.includes(root) && !(at2A && gatePassedAt2A)) {
+        enqueue(resumeChain(root, saved.assessmentLog ?? []))
+      }
+    }
+    if (!saved.hand && at2A && game.npcActsFirst) handleNpcOpens()
+    doSave()
   }
 
   function selectAvatar(id: string): void {
@@ -483,22 +502,33 @@
     game = startHand(game)
     discardSet = new Set()
     enqueue([...getApproachNodes(), getNode('t1a-house-rule'), ...getPreHandNode(game.handNumber)])
+    doSave()
+  }
+
+  function enterTable(ante: number): void {
+    // A gate can open before play. Return the player's unplayed contribution.
+    const inPlay = game.phase !== 'done' && game.phase !== 'idle'
+    const refund = inPlay ? (game.pot - (game.npcPendingBet ? game.callAmount : 0)) / 2 : 0
+    const balance = game.playerSeeds + refund
+    game = { ...game, playerSeeds: balance < ante ? 100 : balance, npcSeeds: 200, ante, betAmount: ante, noDraw: ante === 10 }
+    usedBackupIds = []
+    observationLog = []
+    frequencyData = createFrequencyData()
+    discardSet = new Set()
+    refCardOpen = false
+    game = startHand(game, 0)
   }
 
   function moveToTable1B(): void {
     screen = 'table1b'
     npcDrawDecider = lucky.decideDraw.bind(lucky)
-    frequencyData = createFrequencyData()
     handsAt1B = 0
     surveillanceRoomVisited = false
     currentNpcName = 'Lucky'
     currentNpcSpeakerId = 'lucky'
-    usedBackupIds = []
-    observationLog = []
-    game = { ...game, npcSeeds: 200 }
-    game = startHand(game)
-    discardSet = new Set()
+    enterTable(5)
     enqueue([...getTable1bApproachNodes(), getTable1bPreHandNode()])
+    doSave()
   }
 
   function moveToTable2A(): void {
@@ -506,21 +536,18 @@
     setTimeout(() => { roomTransitionAnim = false }, 1600)
     screen = 'table2a'
     npcDrawDecider = vivian.decideDraw.bind(vivian)
-    frequencyData = createFrequencyData()  // fresh table for 2A
     handsAt2A = 0
     currentNpcName = 'Vivian'
     currentNpcSpeakerId = 'vivian'
-    observationLog = []
-    // Seeds carry over; ante increases to 10 for the Main Room
-    game = { ...game, noDraw: true, ante: 10, betAmount: 10 }
-    game = startHand(game)
-    discardSet = new Set()
-    enqueue([...getTable2aApproachNodes()])
+    enterTable(10)
+    enqueue(getTable2aApproachNodes())
+    handleNpcOpens()
+    doSave()
   }
 
   function returnFromSurveillance(): void {
     surveillanceRoomVisited = true
-    screen = screen === 'table2a' ? 'table2a' : 'table1b'
+    screen = 'table1b'
     enqueue(getSurveillanceRoomReturn())
     doSave()
   }
@@ -582,10 +609,7 @@
   // Vivian's hot-hand streak: how many times she's won recently (= player losses).
   // Hot hand fallacy: she bets more when SHE has been winning.
   function getVivianConsecutiveWins(): number {
-    const recent = observationLog.slice(-3)
-    if (recent.length === 3 && recent.every(s => s.outcome === 'loss')) return 3
-    if (recent.length >= 1 && recent[recent.length - 1].outcome === 'loss') return 1
-    return 0
+    return getNpcConsecutiveWins()
   }
 
   // Update frequency data immediately when a 1B or 2A hand concludes.
@@ -597,27 +621,23 @@
     )
   }
 
-  // Swap out the busted NPC for the next backup, or reset if pool is exhausted.
   // Table 1A: Hank runs out of seeds but the lesson isn't over — refill and continue.
   function refillNpcAt1A(): void {
     game = { ...game, npcSeeds: 200 }
-    game = startHand(game)
-    discardSet = new Set()
-    enqueue([getNode('t1a-hank-refill'), ...getPreHandNode(game.handNumber)])
-    doSave()
+    enqueue([getNode('t1a-hank-refill')])
+    nextHand()
   }
 
   function swapNpc(): void {
+    if (!getNextBackup(usedBackupIds)) usedBackupIds = []
     const backup = getNextBackup(usedBackupIds)
-    if (!backup) { resetGame(); return }
+    if (!backup) return
 
     const previousName = currentNpcName
     usedBackupIds = [...usedBackupIds, backup.id]
     currentNpcName = backup.name
     npcDrawDecider = lucky.decideDraw.bind(lucky)  // backups share Lucky's draw strategy
     game = { ...game, npcSeeds: 200 }
-    game = startHand(game)
-    discardSet = new Set()
 
     const introNodes: DialogNode[] = [
       { id: `swap-bust-${backup.id}`,    speaker: 'chief-dodo', text: `${previousName}'s done. No more seeds.`,                   responseType: 'none', followUp: {} },
@@ -625,88 +645,41 @@
       { id: `swap-anec-${backup.id}`,    speaker: 'chief-dodo', text: backup.intro,                                               responseType: 'none', followUp: {} },
       { id: `swap-ready-${backup.id}`,   speaker: 'chief-dodo', text: `Alright. ${backup.name}, you're up.`,                      responseType: 'none', followUp: {} },
     ]
-    const preHandNodes = screen === 'table1b' ? [getTable1bPreHandNode()] : getPreHandNode(game.handNumber)
-    enqueue([...introNodes, ...preHandNodes])
+    enqueue(introNodes)
+    nextHand()
+    observationLog = []
     doSave()
   }
 
   // ── Game actions ─────────────────────────────────────────────────────────
 
   function doCheck(): void {
-    if (screen === 'table2a') {
-      // At Table 2A, player checks → Vivian responds (bet, check, or fold)
-      const wins = getVivianConsecutiveWins()
-      const decision = vivian.decideBet(0, game.betAmount, wins)
-      if (decision.action === 'fold') {
-        game = npcFold(game)
-        updateFreqForHand('win')
-        enqueue([getTable2aNpcActionNode('fold'), ...postHandNodesForOutcome('win')])
-        doSave()
-        return
-      }
-      if (decision.action === 'check') {
-        game = playerCheckNpcCheck(game)  // noDraw → showdown
-        if (game.phase === 'done' && game.result) {
-          const outcome = resolveHandOutcome(game.result)
-          updateFreqForHand(outcome)
-          enqueue([getTable2aNpcActionNode('check'), ...postHandNodesForOutcome(outcome)])
-          doSave()
-        } else {
-          enqueue([getTable2aNpcActionNode('check')])
-        }
-        return
-      }
-      // Vivian bets after player checks
-      const amount = decision.amount
-      game = playerCheck({ ...game, betAmount: amount })
-      enqueue([getTable2aNpcBetNode(amount)])
+    const at2A = screen === 'table2a'
+    const decision = at2A ? vivian.decideBet(0, game.betAmount, getVivianConsecutiveWins())
+      : screen === 'table1b' ? lucky.decideBet(0, game.betAmount, getNpcConsecutiveWins(), getNpcConsecutiveLosses())
+      : hank.decideBet(0, game.betAmount)
+    if (decision.action === 'bet' && Math.min(game.playerSeeds, game.npcSeeds) > 0) {
+      game = playerCheck({ ...game, betAmount: decision.amount })
+      enqueue([at2A ? getTable2aNpcBetNode(game.callAmount) : hankActionNode('bet')])
+      doSave()
       return
     }
-    if (screen === 'table1b') {
-      const decision = lucky.decideBet(0, game.betAmount, getNpcConsecutiveWins(), getNpcConsecutiveLosses())
-      if (decision.action === 'fold') {
-        game = npcFold(game)
-        const [luckyDueNodes, luckyVars] = getLuckyDuePostHand('win')
-        updateFreqForHand('win')
-        enqueue([postHandNode('win')])
-        if (luckyDueNodes.length) enqueue(luckyDueNodes, luckyVars)
-        doSave()
-        return
-      }
-      if (decision.action === 'check') {
-        game = playerCheckNpcCheck(game)
-        if (game.phase === 'done' && game.result) {
-          const outcome = resolveHandOutcome(game.result)
-          const [luckyDueNodes, luckyVars] = getLuckyDuePostHand(outcome)
-          updateFreqForHand(outcome)
-          enqueue([getTable1bNpcActionNode('check'), ...postHandNodesForOutcome(outcome)])
-          if (luckyDueNodes.length) enqueue(luckyDueNodes, luckyVars)
-          doSave()
-        } else {
-          enqueue([getTable1bNpcActionNode('check')])
-        }
-        return
-      }
-    }
-    game = playerCheck(game)
-    enqueue([hankActionNode('bet')])
+    game = playerCheckNpcCheck(game)
+    if (at2A) enqueue([getTable2aNpcActionNode('check')])
+    if (screen === 'table1b') enqueue([getTable1bNpcActionNode('check')])
+    if (game.phase === 'done') finishHand()
+    else doSave()
   }
 
-  // Returns [luckyDueNodes, vars] if Lucky's gambler's fallacy monologue should fire at
-  // the end of this hand. Called at post-hand time, before nextHand1B() logs the current
-  // outcome — so observationLog contains only previous hands. game.result is live, giving
-  // us Lucky's actual losing hand name while the cards are still face-up on screen.
-  function getLuckyDuePostHand(outcome: 'win' | 'loss' | 'fold' | 'tie'): [DialogNode[], Record<string, string>] {
-    if (screen !== 'table1b' || outcome !== 'win') return [[], {}]
-    // 3 consecutive wins total: current win + last 2 logged wins
-    const recent = observationLog.slice(-2)
-    const threeConsecutive = recent.length === 2 && recent.every(s => s.outcome === 'win')
-    const nodes = getLuckyDue(threeConsecutive ? 3 : 0)
-    if (!nodes.length) return [[], {}]
-    const raw = game.result?.npcHandName ?? ''
-    // '—' means Lucky folded (cards never shown); fall back to a generic term
-    const luckyLastHand = (raw && raw !== '—') ? raw : 'garbage'
-    return [nodes, { luckyLastHand }]
+  function finishHand(): void {
+    const outcome = resolveHandOutcome(game.result)
+    if (screen === 'table1b' || screen === 'table2a') updateFreqForHand(outcome)
+    enqueue(postHandNodesForOutcome(outcome))
+    if (screen === 'table1b' && outcome === 'win' &&
+        observationLog.slice(-2).filter(s => s.outcome === 'win').length === 2) {
+      enqueue(getLuckyDue(3))
+    }
+    doSave()
   }
 
   // doBet accepts an optional amount for variable-bet tables (Table 2A: 5/10/20).
@@ -719,67 +692,26 @@
       ? getTable2aNpcActionNode('call')
       : hankActionNode('call')
     game = playerBet(game, amount)
-    if (game.phase === 'done' && game.result) {
-      const outcome = resolveHandOutcome(game.result)
-      const [luckyDueNodes, luckyVars] = getLuckyDuePostHand(outcome)
-      if (screen === 'table1b' || screen === 'table2a') updateFreqForHand(outcome)
-      enqueue([npcCallNode, ...postHandNodesForOutcome(outcome)])
-      if (luckyDueNodes.length) enqueue(luckyDueNodes, luckyVars)
-      doSave()
-    } else {
-      enqueue([npcCallNode])
-    }
+    enqueue([npcCallNode])
+    if (game.phase === 'done') finishHand()
+    else doSave()
   }
 
   function doCall(): void {
     game = playerCall(game)
-    if (game.phase === 'done' && game.result) {
-      const outcome = resolveHandOutcome(game.result)
-      const [luckyDueNodes, luckyVars] = getLuckyDuePostHand(outcome)
-      if (screen === 'table1b' || screen === 'table2a') updateFreqForHand(outcome)
-      enqueue(postHandNodesForOutcome(outcome))
-      if (luckyDueNodes.length) enqueue(luckyDueNodes, luckyVars)
-      doSave()
-    }
+    if (game.phase === 'done') finishHand()
+    else doSave()
   }
 
   function doFold(): void {
     game = playerFold(game)
-    if (screen === 'table1b' || screen === 'table2a') updateFreqForHand('fold')
-    enqueue([postHandNode('fold')])
-    doSave()
+    finishHand()
   }
 
-  // NPC opens betting (Table 2A rotation). Vivian decides and we apply state + dialog.
   function handleNpcOpens(): void {
-    const wins = getVivianConsecutiveWins()
-    const decision = vivian.decideBet(0, game.betAmount, wins)
-    if (decision.action === 'fold') {
-      // Vivian folds before betting (rare; treat as check → both check → done)
-      game = npcOpensCheck(game)
-      // No-draw: both check → showdown immediately
-      game = { ...game, phase: 'done' }
-      // Manually resolve as a showdown
-      const result = game.result  // need to trigger resolveShowdown via playerCheckNpcCheck
-      // Use playerCheckNpcCheck which handles noDraw → showdown
-      game = playerCheckNpcCheck({ ...game, phase: 'bet1' })
-      if (game.phase === 'done' && game.result) {
-        const outcome = resolveHandOutcome(game.result)
-        updateFreqForHand(outcome)
-        enqueue([getTable2aNpcActionNode('check'), ...postHandNodesForOutcome(outcome)])
-        doSave()
-      }
-      return
-    }
-    if (decision.action === 'check') {
-      game = npcOpensCheck(game)
-      enqueue([getTable2aNpcActionNode('check')])
-      return
-    }
-    // Vivian bets
-    const amount = decision.amount
-    game = npcOpensBet(game, amount)
-    enqueue([getTable2aNpcBetNode(amount)])
+    const decision = vivian.decideBet(0, game.betAmount, getVivianConsecutiveWins())
+    game = npcOpensBet(game, decision.amount)
+    enqueue([game.npcPendingBet ? getTable2aNpcBetNode(game.callAmount) : getTable2aNpcActionNode('check')])
   }
 
   function doDraw(): void {
@@ -791,6 +723,7 @@
     // "Two." / "Three." line). Animation fires when that dialog is dismissed.
     enqueue([drawComment, hankDrawNode(game.npcDrawCount)])
     if (game.npcDiscardIndices.length > 0) pendingNpcDrawAnim = true
+    doSave()
   }
 
   function toggleDiscard(idx: number): void {
@@ -808,7 +741,6 @@
       outcome: currentHandOutcome(game),
     }
     observationLog = [...observationLog.slice(-9), summary]
-    doSave()  // save before startHand so phase='done' is preserved; avoids double-ante on reload
 
     if (pendingScriptedHandId) {
       const deal = getScriptedDeal(pendingScriptedHandId)
@@ -821,15 +753,7 @@
     discardSet = new Set()
     const observations = checkObservationRules(observationLog).flatMap(id => getChain(id))
     const pattern = getPatternReveal(game.handsPlayed)
-    // Gambler's fallacy coaching requires Hank to be factually on a losing
-    // streak — CD's opening line "He keeps losing" must be literally true.
-    // Fallback at hand 15: fires only when Hank is NOT on a clear winning
-    // streak, ensuring the coaching makes sense in context.
-    const last3 = observationLog.slice(-3)
-    const hankOnLoseStreak = last3.length === 3 && last3.every(s => s.outcome === 'win')
-    const hankOnWinStreak  = last3.length === 3 && last3.every(s => s.outcome === 'loss')
-    const gamblersFallback = game.handsPlayed >= 15 && !hankOnWinStreak
-    const gamblers = (hankOnLoseStreak || gamblersFallback) ? getGamblersReveal(game.handsPlayed) : []
+    const gamblers = getGamblersReveal(game.handsPlayed)
     const preHandNodes = getPreHandNode(game.handNumber)
     enqueue([...observations, ...pattern, ...gamblers, ...preHandNodes])
   }
@@ -845,7 +769,6 @@
     observationLog = [...observationLog.slice(-9), summary]
     // frequencyData already updated in the action handler (doBet/doCall/doFold/doCheck)
     handsAt1B++
-    doSave()  // save before startHand so phase='done' is preserved; avoids double-ante on reload
 
     game = startHand(game)
     discardSet = new Set()
@@ -866,9 +789,7 @@
     }
     observationLog = [...observationLog.slice(-9), summary]
     handsAt2A++
-    doSave()
-
-    game = startHand(game)  // noDraw persists via ...state spread
+    game = restoreHand(game, undefined, handsAt2A)
     discardSet = new Set()
 
     const vivianHot = getVivianHotNodes(getVivianConsecutiveWins())
@@ -881,40 +802,16 @@
     if (game.npcActsFirst) handleNpcOpens()
   }
 
+  function refillPlayer(): void {
+    game = { ...game, playerSeeds: 100, npcSeeds: game.npcSeeds < game.ante ? 200 : game.npcSeeds }
+    nextHand()
+  }
+
   function nextHand(): void {
     if (screen === 'table2a') nextHand2A()
     else if (screen === 'table1b') nextHand1B()
     else nextHand1A()
-  }
-
-  function resetGame(): void {
-    clear()
-    game = createGame(100, 5, 5)
-    discardSet = new Set()
-    dialogQueue = []
-    assessmentState = null
-    pendingPostAssessment = []
-    pendingNpcDrawAnim = false
-    skipNpcAnim()
-    gatePassedAt1A = false
-    gatePassedAt1B = false
-    gatePassedAt2A = false
-    observationLog = []
-    pendingScriptedHandId = null
-    frequencyData = createFrequencyData()
-    handsAt1B = 0
-    handsAt2A = 0
-    surveillanceRoomVisited = false
-    currentNpcName = 'Hank'
-    currentNpcSpeakerId = 'hank'
-    usedBackupIds = []
-    npcDrawDecider = hank.decideDraw.bind(hank)
-    skipNpcAnim()
-    clearFiredRules()
-    clearFiredOnce()
-    clearAssessmentState()
-    screen = 'title'
-    savedSession = false
+    doSave()
   }
 
   // ── Dev tools ────────────────────────────────────────────────────────────
@@ -1131,6 +1028,8 @@
   function doSave(): void {
     save({
       avatar,
+      table: screen === 'table2a' || screen === 'table' ? screen : 'table1b',
+      hand: game,
       playerSeeds:           game.playerSeeds,
       npcSeeds:             game.npcSeeds,
       handNumber:            game.handNumber,
@@ -1147,7 +1046,7 @@
       surveillanceRoomVisited,
       currentNpcName,
       usedBackupIds,
-      gatePassedAt2A,
+      gatePassedAt2A: gatePassedAt2A || getAssessmentLog().some(r => r.nodeId === 't2a-assess-transfer'),
     })
     savedSession = true
   }
@@ -1156,12 +1055,12 @@
 
   $: broke = game.playerSeeds < game.ante
   $: npcBroke = game.npcSeeds < game.ante
-  $: canBet  = game.playerSeeds >= game.betAmount
+  $: canBet  = Math.min(game.playerSeeds, game.npcSeeds) >= game.betAmount
   $: canCall = game.npcPendingBet && game.playerSeeds >= game.callAmount
   // Variable-bet tiers for Table 2A (5 / 10 / 20 seeds)
-  $: canBet5  = game.playerSeeds >= 5
-  $: canBet10 = game.playerSeeds >= 10
-  $: canBet20 = game.playerSeeds >= 20
+  $: canBet5  = Math.min(game.playerSeeds, game.npcSeeds) >= 5
+  $: canBet10 = Math.min(game.playerSeeds, game.npcSeeds) >= 10
+  $: canBet20 = Math.min(game.playerSeeds, game.npcSeeds) >= 20
   $: showNpcCards = game.phase === 'done' && game.result && !game.result.playerFolded && !game.result.npcFolded
   $: drawCount = discardSet.size
 
@@ -1208,8 +1107,8 @@
 {#if screen === 'title'}
   <div class="screen center">
     <img
-      src="/title-screen-image.png"
-      alt="The Nest — a members-only bird social club in Los Angeles"
+      src="/chief-dodo.webp"
+      alt="Chief Dodo holding a hand of cards" width="400" height="401"
       class="title-image"
     />
     <h1>The Nest</h1>
@@ -1246,7 +1145,7 @@
       {/if}
     </div>
     <div class="dodo-portrait">
-      <img src="/chief-dodo.png" alt="Chief Dodo" />
+      <img src="/chief-dodo.webp" alt="Chief Dodo" />
     </div>
   </div>
 
@@ -1261,7 +1160,7 @@
       {/if}
     </div>
     <div class="dodo-portrait">
-      <img src="/chief-dodo.png" alt="Chief Dodo" />
+      <img src="/chief-dodo.webp" alt="Chief Dodo" />
     </div>
   </div>
 
@@ -1271,11 +1170,11 @@
 
 <!-- ── TABLE 1B ────────────────────────────────────────────────────────────── -->
 {:else if screen === 'table1b'}
-  <FrequencyTable open={freqTableOpen} data={frequencyData} onToggle={() => freqTableOpen = !freqTableOpen} />
+  <FrequencyTable open={freqTableOpen} data={frequencyData} onToggle={() => togglePanel('frequency')} />
 
   <div class="table-screen has-freq-panel" class:ref-card-open={refCardOpen} class:freq-table-open={freqTableOpen}>
 
-    <ReferenceCard open={refCardOpen} onToggle={() => refCardOpen = !refCardOpen} />
+    <ReferenceCard table="1B" open={refCardOpen} onToggle={() => togglePanel('reference')} />
 
     <!-- Header bar -->
     <div class="header">
@@ -1442,16 +1341,12 @@
         {#if broke}
           <div class="result-area">
             <p class="result-text">You're out of seeds.</p>
-            <button class="action-btn primary" on:click={resetGame}>Start over</button>
+            <button class="action-btn primary" on:click={refillPlayer}>Refill and continue</button>
           </div>
         {:else if npcBroke}
           <div class="result-area">
             <p class="result-text">{currentNpcName} is tapped out.</p>
-            {#if getNextBackup(usedBackupIds)}
-              <button class="action-btn primary" on:click={swapNpc}>Continue</button>
-            {:else}
-              <button class="action-btn primary" on:click={resetGame}>Play again</button>
-            {/if}
+            <button class="action-btn primary" on:click={swapNpc}>Continue</button>
           </div>
         {:else}
           <div class="result-area">
@@ -1495,11 +1390,11 @@
 
 <!-- ── TABLE 2A ──────────────────────────────────────────────────────────── -->
 {:else if screen === 'table2a'}
-  <FrequencyTable open={freqTableOpen} data={frequencyData} onToggle={() => freqTableOpen = !freqTableOpen} />
+  <FrequencyTable open={freqTableOpen} data={frequencyData} onToggle={() => togglePanel('frequency')} />
 
   <div class="table-screen has-freq-panel" class:ref-card-open={refCardOpen} class:freq-table-open={freqTableOpen}>
 
-    <ReferenceCard open={refCardOpen} onToggle={() => refCardOpen = !refCardOpen} />
+    <ReferenceCard table="2A" open={refCardOpen} onToggle={() => togglePanel('reference')} />
 
     <div class="header">
       <div class="player-info">
@@ -1645,11 +1540,12 @@
         {#if broke}
           <div class="result-area">
             <p class="result-text">You're out of seeds.</p>
-            <button class="action-btn primary" on:click={resetGame}>Start over</button>
+            <button class="action-btn primary" on:click={refillPlayer}>Refill and continue</button>
           </div>
         {:else}
           <div class="result-area">
             <p class="result-text">{resultText()}</p>
+            {#if npcBroke}<p>Vivian needs more seeds. She’ll refill before the next deal.</p>{/if}
             <button class="action-btn primary" on:click={nextHand}>Play next hand</button>
           </div>
         {/if}
@@ -1684,7 +1580,7 @@
 {:else if screen === 'table'}
   <div class="table-screen" class:ref-card-open={refCardOpen}>
 
-    <ReferenceCard open={refCardOpen} onToggle={() => refCardOpen = !refCardOpen} />
+    <ReferenceCard open={refCardOpen} onToggle={() => togglePanel('reference')} />
 
     <!-- Header bar -->
     <div class="header">
@@ -1844,7 +1740,7 @@
         {#if broke}
           <div class="result-area">
             <p class="result-text">You're out of seeds.</p>
-            <button class="action-btn primary" on:click={resetGame}>Start over</button>
+            <button class="action-btn primary" on:click={refillPlayer}>Refill and continue</button>
           </div>
         {:else if npcBroke}
           <div class="result-area">
@@ -1984,8 +1880,11 @@
   /* ── Title ── */
   .title-image {
     width: 100%;
-    max-width: 680px;
-    border-radius: 12px;
+    max-width: min(280px, 36vh);
+    height: auto;
+    border-radius: 50%;
+    background: radial-gradient(circle, #385636, #152616);
+    border: 2px solid #967b39;
     box-shadow: 0 8px 40px rgba(0,0,0,0.7);
     margin-bottom: 4px;
   }
@@ -2257,5 +2156,34 @@
     30%  { opacity: 1; transform: scale(1.05); }
     70%  { opacity: 1; transform: scale(1); }
     100% { opacity: 0; }
+  }
+  @media (max-width: 1024px) {
+    .table-screen.has-freq-panel, .table-screen.ref-card-open, .table-screen.freq-table-open { margin: 0; }
+    .hand-counter { position: static; text-align: center; padding: 10px; }
+    .hand-area, .bottom-area { padding-inline: 32px; }
+    .header { padding-inline: 12px; }
+    .center-display, .player-info { gap: 6px; }
+    .room-badge { max-width: 90px; }
+  }
+  @media (max-width: 720px) {
+    .screen { padding: 24px 16px; }
+    .with-dodo { flex-direction: column-reverse; gap: 18px; }
+    .dodo-portrait { width: min(140px, 22vh); }
+    .dodo-content { flex: none; width: 100%; }
+    .header { flex-wrap: wrap; gap: 8px; }
+    .center-display { order: 1; width: 100%; justify-content: space-evenly; }
+    .room-badge { max-width: 110px; }
+    .player-name, .seed-count { font-size: .82rem; }
+    .player-info { flex-wrap: wrap; max-width: 49%; }
+    .hand-area { padding-block: 12px; }
+    .cards, .npc-hand-anim { gap: 2px; min-height: 0; }
+    .hand-name { flex-basis: 100%; margin: 4px 0 0; }
+    .bottom-area { padding-block: 12px; }
+    .dialog-box, .advance-cta { padding: 12px; }
+    .numeric-row { flex-wrap: wrap; }
+    .action-btn { min-width: 0; white-space: normal; }
+    .numeric-row .action-btn { flex: 1; padding-inline: 8px; }
+    .advance-label { flex-basis: 100%; }
+    .btn-group { width: 100%; align-items: stretch; max-width: 300px; }
   }
 </style>
