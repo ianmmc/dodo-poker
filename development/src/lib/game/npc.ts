@@ -48,7 +48,7 @@ export const hank = {
 }
 
 // Lucky's opening action probabilities driven by the gambler's fallacy:
-//   winning streak → thinks she's due to lose → plays timidly (fold/check)
+//   winning streak → thinks she's due to lose → plays timidly (check)
 //   losing streak  → thinks she's due to win  → bets aggressively
 //   neutral        → normal mix
 // Only applies when callAmount === 0 (Lucky opens); she always calls a player bet.
@@ -59,19 +59,16 @@ function luckyOpeningDecision(
 ): BetDecision {
   const r = Math.random()
   if (wins >= 2) {
-    // 35% fold, 45% check, 20% bet
-    if (r < 0.35) return { action: 'fold',  amount: 0 }
+    // 80% check, 20% bet
     if (r < 0.80) return { action: 'check', amount: 0 }
     return { action: 'bet', amount: betAmount }
   }
   if (losses >= 3) {
-    // 5% fold, 15% check, 80% bet
-    if (r < 0.05) return { action: 'fold',  amount: 0 }
+    // 20% check, 80% bet
     if (r < 0.20) return { action: 'check', amount: 0 }
     return { action: 'bet', amount: betAmount }
   }
-  // Neutral: 10% fold, 30% check, 60% bet
-  if (r < 0.10) return { action: 'fold',  amount: 0 }
+  // Neutral: 40% check, 60% bet
   if (r < 0.40) return { action: 'check', amount: 0 }
   return { action: 'bet', amount: betAmount }
 }

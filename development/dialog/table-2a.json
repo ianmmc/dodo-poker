@@ -183,7 +183,7 @@
     {
       "id": "t2a-vivian-hot-002",
       "speaker": "chief-dodo",
-      "text": "She's been betting bigger after each win. Look at your frequency table. Does the data support what she's saying?",
+      "text": "A streak can change what Vivian bets. Can it change the shuffle?",
       "responseType": "none",
       "followUp": { "returnToGame": true }
     },
@@ -199,7 +199,7 @@
       "id": "t2a-assess-proc",
       "speaker": "chief-dodo",
       "text": null,
-      "textTemplate": "Look at your frequency table. You've seen {{highCardCount}} High Card hands out of {{totalHands}} total. What's the relative frequency as a percentage?",
+      "textTemplate": "Of {{classifiedHands}} classified hands, {{highCardCount}} were High Card. What percentage is that? Round to the nearest whole percent.",
       "responseType": "live-numeric",
       "numericFormat": "percent-integer",
       "correctAnswerKey": "highCardPercent",
@@ -215,28 +215,28 @@
     {
       "id": "t2a-assess-proc-correct",
       "speaker": "chief-dodo",
-      "text": "That's relative frequency — what you actually observed. Count divided by total. Your frequency table does this math automatically; now you know what it's computing.",
+      "text": "Right. Divide the High Card count by the number of classified hands, then multiply by 100.",
       "responseType": "none",
       "followUp": { "default": "t2a-assess-conceptual-intro" }
     },
     {
       "id": "t2a-assess-proc-high",
       "speaker": "chief-dodo",
-      "text": "A bit high. Check your table — High Card count divided by total hands, then multiply by 100.",
+      "text": "A bit high. Divide High Cards by classified hands, then multiply by 100.",
       "responseType": "none",
       "followUp": { "returnToGame": true }
     },
     {
       "id": "t2a-assess-proc-low",
       "speaker": "chief-dodo",
-      "text": "Lower than expected? Make sure you're using your total hands played, not just a few.",
+      "text": "A bit low. Use only classified hands, not all hands played.",
       "responseType": "none",
       "followUp": { "returnToGame": true }
     },
     {
       "id": "t2a-assess-proc-reveal",
       "speaker": "chief-dodo",
-      "text": "Relative frequency = count / total, expressed as a percentage. Look at your table: divide your High Card count by total hands and multiply by 100.",
+      "text": "Divide High Cards by classified hands and multiply by 100. Folds don’t have a final hand type.",
       "responseType": "none",
       "followUp": { "default": "t2a-assess-conceptual-intro" }
     },
@@ -244,20 +244,20 @@
     {
       "id": "t2a-assess-conceptual-intro",
       "speaker": "chief-dodo",
-      "text": "Now — Vivian. She bets bigger when she's been winning. She thinks the cards are with her. Your frequency table says otherwise.",
+      "text": "Vivian bets bigger after a win. Think about what changes: her choices, or the deck?",
       "responseType": "none",
       "followUp": { "default": "t2a-assess-conceptual" }
     },
     {
       "id": "t2a-assess-conceptual",
       "speaker": "chief-dodo",
-      "text": "Vivian says 'I've won three in a row — the cards are with me.' What does your hand type distribution tell you about why that reasoning fails? Check all that apply.",
+      "text": "Suppose Vivian wins three in a row and expects better cards. What can you conclude?",
       "responseType": "checklist",
       "options": [
-        { "id": "con-a", "text": "The hand type frequencies are consistent — Three of a Kind doesn't come up more often after a few wins.", "correct": true  },
+        { "id": "con-a", "text": "The table gives hand counts, not the order of wins and losses.", "correct": true  },
         { "id": "con-b", "text": "Since Vivian has been winning, she's more likely to get strong cards next hand.",                    "correct": false },
         { "id": "con-c", "text": "Each hand is dealt fresh. The deck doesn't know or care what happened last hand.",                   "correct": true  },
-        { "id": "con-d", "text": "The hand type distribution is the same regardless of recent win/loss history.",                       "correct": true  }
+        { "id": "con-d", "text": "Her streak may change her bet without changing the odds of her next deal.",                       "correct": true  }
       ],
       "feedback": {
         "correct":       "t2a-assess-conceptual-correct",
@@ -270,28 +270,28 @@
     {
       "id": "t2a-assess-conceptual-correct",
       "speaker": "chief-dodo",
-      "text": "Right. Hand type frequencies are steady — no hot streaks. Each deal is independent. Vivian's wrong, and your table proves it.",
+      "text": "Exactly. Totals don’t show what came after a streak. A fresh, fair shuffle makes the next deal independent.",
       "responseType": "none",
       "followUp": { "default": "t2a-assess-transfer-intro" }
     },
     {
       "id": "t2a-assess-conceptual-hint1",
       "speaker": "chief-dodo",
-      "text": "One of those is Vivian's own belief. Which ones does your frequency table actually back up?",
+      "text": "Can a list of totals tell you which hand came next?",
       "responseType": "none",
       "followUp": { "returnToGame": true }
     },
     {
       "id": "t2a-assess-conceptual-hint2",
       "speaker": "chief-dodo",
-      "text": "Almost. {{needToCheck}} more to check, {{needToUncheck}} to uncheck. What does the data actually show about whether hand quality changes after wins?",
+      "text": "{{needToCheck}} more to check, {{needToUncheck}} to uncheck. Separate Vivian’s choices from the shuffle.",
       "responseType": "none",
       "followUp": { "returnToGame": true }
     },
     {
       "id": "t2a-assess-conceptual-reveal",
       "speaker": "chief-dodo",
-      "text": "Hand type frequencies don't shift after winning streaks. Each deal is independent. The deck has no memory of whether Vivian won the last three hands.",
+      "text": "Vivian can change her bet. Past wins can’t change a fresh shuffle. Your totals alone don’t show what happened after wins.",
       "responseType": "none",
       "followUp": { "default": "t2a-assess-transfer-intro" }
     },
@@ -306,7 +306,7 @@
     {
       "id": "t2a-assess-transfer",
       "speaker": "chief-dodo",
-      "text": "A coin has landed heads five times in a row. A player says 'I'm on a hot streak — it's going to be heads again.' Which of these are true? Check all that apply.",
+      "text": "A fair coin lands heads five times in independent flips. Someone expects the streak to continue. Which statements are true?",
       "responseType": "checklist",
       "options": [
         { "id": "tr-a", "text": "The probability of heads on the next flip is still 1/2.",                                        "correct": true  },
@@ -346,7 +346,7 @@
     {
       "id": "t2a-assess-transfer-reveal",
       "speaker": "chief-dodo",
-      "text": "Each flip is independent. P(heads) = 1/2 every single time, no matter how many heads came before. Streaks are real — they're just not predictive.",
+      "text": "Each independent flip of this fair coin has a 1/2 chance of heads, whatever came before.",
       "responseType": "none",
       "followUp": { "default": "t2a-gate-passed-001" }
     },

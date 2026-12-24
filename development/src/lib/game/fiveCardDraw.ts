@@ -54,7 +54,7 @@ export interface GameState {
   noDraw: boolean
   // When true, the NPC opens betting this hand; the app enqueues the NPC's
   // opening decision before showing the player action menu.
-  // Alternates each hand (odd handNumber = NPC first) from Table 2A onward.
+  // Alternates each hand (odd table hand = NPC first) from Table 2A onward.
   npcActsFirst: boolean
 }
 
@@ -87,12 +87,10 @@ export function createGame(
   }
 }
 
-export function startHand(state: GameState): GameState {
+export function startHand(state: GameState, tableHands = state.handNumber): GameState {
+  if (Math.min(state.playerSeeds, state.npcSeeds) < state.ante) return state
   const deck = shuffle(makeDeck())
-  // Rotation: in no-draw mode, NPC opens on odd hands (1, 3, 5…).
-  // state.handNumber is still the PREVIOUS hand's number before the +1 below.
-  const nextHandNumber = state.handNumber + 1
-  const npcActsFirst = state.noDraw && nextHandNumber % 2 === 1
+  const npcActsFirst = state.noDraw && tableHands % 2 === 0
   return {
     ...state,
     phase: 'bet1',
@@ -115,6 +113,7 @@ export function startHand(state: GameState): GameState {
 }
 
 export function startScriptedHand(state: GameState, deal: ScriptedDeal): GameState {
+  if (Math.min(state.playerSeeds, state.npcSeeds) < state.ante) return state
   const usedCards = new Set([...deal.playerCards, ...deal.npcCards])
   const remainingDeck = shuffle(makeDeck().filter(c => !usedCards.has(c)))
   const nextHandNumber = state.handNumber + 1
@@ -142,7 +141,8 @@ export function startScriptedHand(state: GameState, deal: ScriptedDeal): GameSta
 
 // Player checks; NPC responds with a bet, creating a pending bet for the player.
 export function playerCheck(state: GameState): GameState {
-  const npcBet = state.betAmount
+  const npcBet = Math.min(state.betAmount, state.playerSeeds, state.npcSeeds)
+  if (npcBet <= 0) return playerCheckNpcCheck(state)
   return {
     ...state,
     pot: state.pot + npcBet,
@@ -169,7 +169,8 @@ export function playerCheckNpcCheck(state: GameState): GameState {
 // Player bets; NPC calls.
 // In noDraw mode, bet1 goes directly to showdown instead of draw.
 export function playerBet(state: GameState, betAmount?: number): GameState {
-  const amount = betAmount ?? state.betAmount
+  const amount = Math.min(betAmount ?? state.betAmount, state.playerSeeds, state.npcSeeds)
+  if (amount <= 0) return playerCheckNpcCheck(state)
   const nextPhase: Phase = (state.phase === 'bet1' && !state.noDraw) ? 'draw' : 'done'
   const base = {
     ...state,
@@ -201,7 +202,9 @@ export function playerCall(state: GameState): GameState {
 
 // NPC opens betting (rotation: NPC acts first). Sets npcPendingBet so the
 // player's action menu shows Call/Fold. Amount is the NPC's chosen bet size.
-export function npcOpensBet(state: GameState, amount: number): GameState {
+export function npcOpensBet(state: GameState, requested: number): GameState {
+  const amount = Math.min(requested, state.playerSeeds, state.npcSeeds)
+  if (amount <= 0) return npcOpensCheck(state)
   return {
     ...state,
     pot: state.pot + amount,

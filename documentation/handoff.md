@@ -125,7 +125,7 @@ Known open items from review:
 | `CLAUDE.md` | Project overview, dev workflow, doc pointers | Current |
 | `assets/svg-cards/` | SVG playing card assets | Complete |
 | `assets/chief-dodo.png` | Chief Dodo portrait | Complete |
-| `assets/title-screen-image.png` | Title screen illustration | Complete |
+| `assets/chief-dodo.webp` | Optimized title portrait | Complete |
 | `documentation/requirements.md` | User stories incl. Accessibility section (AX-01–AX-07) | Current |
 | `documentation/design.md` | Game design: world, characters, mechanics, NPC roster | Current |
 | `documentation/scope-sequence.md` | Full curriculum: 14 tables, 5 phases, competency gates | Current |

@@ -99,4 +99,7 @@
     from { transform: translateY(-28px) scale(0.85); opacity: 0; }
     to   { transform: translateY(0)     scale(1);    opacity: 1; }
   }
+  @media (max-width: 720px) {
+    .card img { width: min(80px, calc((100vw - 110px) / 5)); }
+  }
 </style>

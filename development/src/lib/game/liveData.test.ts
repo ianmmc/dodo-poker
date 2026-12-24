@@ -16,12 +16,12 @@ describe('buildDataContext', () => {
   })
 
   it('computes percentage as Math.round(count / total × 100)', () => {
-    const ctx = buildDataContext(makeFreq({ highCard: 7, total: 20 }))
+    const ctx = buildDataContext(makeFreq({ highCard: 7, onePair: 13, total: 20 }))
     expect(ctx.highCardPercent).toBe(35)  // round(7/20 * 100) = 35
   })
 
   it('rounds to nearest whole number', () => {
-    const ctx = buildDataContext(makeFreq({ highCard: 7, total: 19 }))
+    const ctx = buildDataContext(makeFreq({ highCard: 7, onePair: 12, total: 19 }))
     expect(ctx.highCardPercent).toBe(37)  // round(7/19 * 100) = round(36.84) = 37
   })
 
@@ -62,13 +62,13 @@ describe('buildDataContext', () => {
 
 describe('renderTemplate', () => {
   it('substitutes a single known key', () => {
-    const ctx = buildDataContext(makeFreq({ highCard: 7, total: 20 }))
+    const ctx = buildDataContext(makeFreq({ highCard: 7, onePair: 13, total: 20 }))
     const result = renderTemplate('You have seen {{highCardCount}} High Cards.', ctx)
     expect(result).toBe('You have seen 7 High Cards.')
   })
 
   it('substitutes multiple keys in one template', () => {
-    const ctx = buildDataContext(makeFreq({ highCard: 7, total: 20 }))
+    const ctx = buildDataContext(makeFreq({ highCard: 7, onePair: 13, total: 20 }))
     const result = renderTemplate(
       'You saw {{highCardCount}} High Card hands out of {{totalHands}} total.',
       ctx
@@ -77,7 +77,7 @@ describe('renderTemplate', () => {
   })
 
   it('substitutes a percentage key', () => {
-    const ctx = buildDataContext(makeFreq({ highCard: 7, total: 20 }))
+    const ctx = buildDataContext(makeFreq({ highCard: 7, onePair: 13, total: 20 }))
     const result = renderTemplate('Relative frequency: {{highCardPercent}}%', ctx)
     expect(result).toBe('Relative frequency: 35%')
   })
@@ -96,7 +96,7 @@ describe('renderTemplate', () => {
 
 describe('resolveKey', () => {
   it('returns the correct value for a known key', () => {
-    const ctx = buildDataContext(makeFreq({ highCard: 7, total: 20 }))
+    const ctx = buildDataContext(makeFreq({ highCard: 7, onePair: 13, total: 20 }))
     expect(resolveKey('highCardPercent', ctx)).toBe(35)
   })
 
@@ -115,7 +115,7 @@ describe('resolveKey', () => {
 describe('live-numeric assessment scenario — Table 2A gate', () => {
   it('produces the correct answer for the t2a-assess-proc scenario', () => {
     // Student has 7 High Cards in 20 hands → 35%
-    const ctx = buildDataContext(makeFreq({ highCard: 7, total: 20 }))
+    const ctx = buildDataContext(makeFreq({ highCard: 7, onePair: 13, total: 20 }))
     const question = renderTemplate(
       'You\'ve seen {{highCardCount}} High Card hands out of {{totalHands}} total. What\'s the relative frequency as a percentage?',
       ctx

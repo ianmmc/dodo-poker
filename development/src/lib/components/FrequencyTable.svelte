@@ -1,10 +1,12 @@
 <script lang="ts">
   import type { FrequencyData } from '../game/frequencyData'
-  import { freqPct } from '../game/frequencyData'
+  import { classifiedHands, freqPct } from '../game/frequencyData'
 
   export let open: boolean
   export let data: FrequencyData
   export let onToggle: () => void
+
+  $: classified = classifiedHands(data)
 
   // Sorted by theoretical frequency, most common first.
   // Source: en.wikipedia.org/wiki/Poker_probability (5-card hand, 52-card deck)
@@ -38,6 +40,7 @@
     <div class="freq-content">
       <div class="freq-header">Frequency Table</div>
 
+      <small>Hand types: {classified} classified hands</small>
       <table class="freq-table">
         <thead>
           <tr>
@@ -51,7 +54,7 @@
             <tr class:nonzero={(data[key] as number) > 0}>
               <td class="col-hand">{label}</td>
               <td class="col-n">{data[key]}</td>
-              <td class="col-pct">{freqPct(data[key] as number, data.total - data.folds)}</td>
+              <td class="col-pct">{freqPct(data[key] as number, classified)}</td>
             </tr>
           {/each}
         </tbody>

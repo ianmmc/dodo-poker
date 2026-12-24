@@ -1,4 +1,5 @@
 <script lang="ts">
+  export let table: '1A' | '1B' | '2A' = '1A'
   export let open: boolean = false
   export let onToggle: () => void
 
@@ -31,8 +32,8 @@
     },
     {
       name: 'Two Pair',
-      rarity: 'Common',
-      rarityClass: 'common',
+      rarity: 'Uncommon',
+      rarityClass: 'uncommon',
       desc: 'Two different pairs of matching cards.',
       cards: [
         '/svg-cards/jack_of_spades.svg',
@@ -128,7 +129,7 @@
     { term: 'Bet',   def: 'Putting seeds in to claim the pot or make your opponent pay to continue.' },
     { term: 'Check', def: 'Passing without betting — you stay in for free, the pot doesn\'t grow.' },
     { term: 'Call',  def: 'Matching your opponent\'s bet to stay in the hand.' },
-    { term: 'Discard',  def: 'To get rid of a card or a card you\'ve gotten rid of.' },
+    { term: 'Discard',  def: 'To set aside a card when trading it for a new one.' },
     { term: 'Fold',  def: 'Giving up your hand — your opponent wins the pot.' },
     { term: 'Draw',  def: 'Trading cards from your hand for new ones from the deck.' },
     { term: 'Hand',  def: 'In poker, your \'hand\' means specifically the cards you\'re playing.' },
@@ -149,7 +150,7 @@
       <span class="panel-title">Reference Card</span>
       <button class="close-btn" on:click={onToggle} aria-label="Close">←</button>
     </div>
-    <p class="panel-subtitle">Table 1 · Five Card Draw · Listed weakest to strongest. Best hand wins.</p>
+    <p class="panel-subtitle">Table {table} · {table === '2A' ? 'Five cards, no draw' : 'Five Card Draw'} · Listed weakest to strongest. Best hand wins.</p>
 
     <div class="hand-list">
       {#each HANDS as { name, rarity, rarityClass, desc, cards }, i}

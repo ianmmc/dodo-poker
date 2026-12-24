@@ -47,6 +47,6 @@ The student's guide and coach is **Chief Dodo** — a dodo bird who by day sells
 
 ## Dev Mode
 
-- **Enabled**: automatically in `npm run dev`; in any environment via `?devmode=1` URL parameter
+- **Enabled**: only in `npm run dev`; production builds ignore URL overrides
 - **Access**: bottom-left DEV badge (fixed, low opacity), or `Ctrl+Alt+D`
 - **Panel sections**: Jump to Hand (with `handsPlayed=3` and `handsPlayed=8` presets), Jump to Table/Screen, Assessment State (per-checkpoint pass + "Pass all + set gate"), State Tools (dump state → console, clear localStorage), Force Dialog Node (enqueue any node ID by chain)

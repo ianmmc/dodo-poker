@@ -190,7 +190,7 @@ assert_eq("P(quads on draw | 3oaK held, 47 unseen) = 1/47",   Fraction(1, 47), q
 # live-numeric nodes have correctAnswerKey instead — no static value to check.
 NUMERIC_ASSESSMENT_ANSWERS: dict[str, tuple[int | float, str]] = {
     # Table 1A
-    "t1a-assess-hank-numeric": (5,  "Hank bets every hand — 5 of 5 expected bets"),
+    "t1a-assess-hank-numeric": (5,  "Hank responds to five checks with five bets"),
     # Table 1B
     "t1b-assess-proc":         (40, "20 pairs / 50 hands = 40% relative frequency"),
 }

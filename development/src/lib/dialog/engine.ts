@@ -297,3 +297,21 @@ export function unmarkFiredOnce(id: string): void {
 export function clearFiredOnce(): void {
   firedOnce.clear()
 }
+
+// Follow the same feedback links as play, including the third-attempt reveal.
+// Old saves only recorded completed items, not the pending dialog queue.
+export function resumeChain(root: string, log: { nodeId: string; correct: boolean }[]): DialogNode[] {
+  let sequence = chain(root)
+  let pending = sequence
+  const visited = new Set<string>()
+  while (sequence.length) {
+    const item = sequence.at(-1)!
+    if (!item.feedback || visited.has(item.id)) break
+    visited.add(item.id)
+    const record = log.find(r => r.nodeId === item.id)
+    const link = record?.correct === false ? item.feedback.attempt3Wrong : item.feedback.correct
+    sequence = link ? chain(link) : []
+    if (record) pending = sequence.at(-1)?.feedback ? sequence : []
+  }
+  return pending
+}
