@@ -239,6 +239,21 @@
     if ((e.key === ' ' || e.key === 'Enter') && inDialog) {
       e.preventDefault()
       advance()
+      return
+    }
+    // Number keys activate the action button carrying that number
+    // (e.g. "1. Check", "2. Bet"), as the labels promise. Looking the
+    // button up by its label keeps this correct on every table, whose
+    // numbered actions differ, and respects the disabled state.
+    if (!inDialog && !e.ctrlKey && !e.metaKey && !e.altKey && /^[1-9]$/.test(e.key)) {
+      const target = e.target as HTMLElement | null
+      if (target?.closest('input, textarea, select, [contenteditable]')) return
+      const button = [...document.querySelectorAll<HTMLButtonElement>('button.action-btn:not(:disabled)')]
+        .find(b => b.textContent?.trim().startsWith(`${e.key}.`))
+      if (button) {
+        e.preventDefault()
+        button.click()
+      }
     }
   }
 
@@ -2156,6 +2171,13 @@
     30%  { opacity: 1; transform: scale(1.05); }
     70%  { opacity: 1; transform: scale(1); }
     100% { opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
   @media (max-width: 1024px) {
     .table-screen.has-freq-panel, .table-screen.ref-card-open, .table-screen.freq-table-open { margin: 0; }
